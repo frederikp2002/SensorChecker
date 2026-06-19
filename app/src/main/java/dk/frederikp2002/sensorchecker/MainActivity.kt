@@ -9,6 +9,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,10 +18,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -28,10 +31,20 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Delete
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
 import dk.frederikp2002.sensorchecker.ui.theme.SensorCheckerTheme
+import kotlinx.coroutines.flow.Flow
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -46,46 +59,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
-fun OrientationScreen() {
-    val context = LocalContext.current
-
-    var azimuth by remember {
-        mutableFloatStateOf(0f)
-    }
-
-    DisposableEffect(Unit) {
-        val sensorManager = getSensorManager(context)
-
-        val rotationSensor = getRotationSensor(sensorManager)
-
-        val sensorListener = createSensorListener(
-            onAzimuthChanged = { newAzimuth ->
-                azimuth = newAzimuth
-            }
-        )
-
-        sensorManager.registerListener(
-            sensorListener,
-            rotationSensor,
-            SensorManager.SENSOR_DELAY_UI
-        )
-
-        // Unlistens the sensor if not used. Avoids draining the battery.
-        onDispose {
-            sensorManager.unregisterListener(sensorListener)
-        }
-    }
-
-    Column(
-        modifier = Modifier.padding(16.dp)
-    ) {
-        Text("Actual Orientation:")
-        Text("Azimuth: ${azimuth.roundToInt()}°")
-        Text("Direction: ${getCompassDirection(azimuth)}")
-    }
-}
-
 fun getSensorManager(context: Context): SensorManager {
     return context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
 }
@@ -95,8 +68,7 @@ fun getRotationSensor(sensorManager: SensorManager): Sensor? {
 }
 
 fun createSensorListener(
-    onAzimuthChanged: (Float) -> Unit
-): SensorEventListener {
+    onAzimuthChanged: (Float) -> Unit): SensorEventListener {
     return object : SensorEventListener {
 
         override fun onSensorChanged(event: SensorEvent) {
@@ -168,35 +140,104 @@ fun getCompassDirection(azimuth: Float): String {
     return "North-West"
 }
 
-@Preview(showBackground = true)
 @Composable
 fun App() {
+    val context = LocalContext.current
+
+    val db = remember {
+        Room.databaseBuilder(context, AppDatabase::class.java, "sensorchecker-database").build()
+    }
+
+    val azimuthValues by db.azimuthDao()
+        .getAllAzimuth()
+        .collectAsState(initial = emptyList())
+
+    var azimuth by remember {
+        mutableFloatStateOf(0f)
+    }
+
+    DisposableEffect(Unit) {
+        val sensorManager = getSensorManager(context)
+
+        val rotationSensor = getRotationSensor(sensorManager)
+
+        val sensorListener = createSensorListener(
+            onAzimuthChanged = { newAzimuth ->
+                azimuth = newAzimuth
+            }
+        )
+
+        sensorManager.registerListener(
+            sensorListener,
+            rotationSensor,
+            SensorManager.SENSOR_DELAY_UI
+        )
+
+        // Unlistens the sensor if not used. Avoids draining the battery.
+        onDispose {
+            sensorManager.unregisterListener(sensorListener)
+        }
+    }
+
     Column(modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally)
     {
 
         // "Your orientation is COMPASS-DIRECTION (AZIMUTH ORIENTATION)"
         Text(
             buildAnnotatedString {
-                withStyle(style = SpanStyle(fontSize = 20.sp)) {
+                withStyle(style = SpanStyle(fontSize = 16.sp)) {
                     append("Your orientation is ")
                 }
 
-                withStyle(style = SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)) {
-                    append("East (90°)")
+                withStyle(style = SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
+                    append("${getCompassDirection(azimuth)} (${azimuth.roundToInt()}°)")
                 }
             }
         )
 
-        OrientationScreen()
-
-        // "Reload Orientation" & "Save Orientation" buttons
+        // "Save Orientation" button
         Button(
-            onClick = { },
+            onClick = { }, // TODO: Make the button actually save azimuth & compass orientation into Room DB
             colors = ButtonDefaults.buttonColors(containerColor = Color(178, 242, 187))
         ) {
             Text("Save Orientation", color = Color.Black, fontWeight = FontWeight.Black)
         }
+
+        if(azimuthValues.size > 0) {
+            azimuthValues.forEach { azimuth ->
+                Text("Azimuth: ${azimuth.azimuth} (Is pointing ${azimuth.compassDirection}")
+            }
+        } else {
+            Text("No saved orientations!")
+        }
+
     }
+}
+
+@Entity
+data class AzimuthDataEntity(
+    @PrimaryKey (autoGenerate = true) val uid: Int = 0,
+    @ColumnInfo(name = "azimuth_value") val azimuth: Float,
+    @ColumnInfo(name = "compass_direction") val compassDirection: String
+)
+
+@Dao
+interface AzimuthDao {
+    @Query("SELECT * FROM AzimuthDataEntity")
+    fun getAllAzimuth(): Flow<List<AzimuthDataEntity>>   // reactive list
+
+    @Insert
+    suspend fun insertAzimuth(azimuth: AzimuthDataEntity)
+
+    @Delete
+    suspend fun delete(azimuth: AzimuthDataEntity)
+}
+
+@Database(entities = [AzimuthDataEntity::class], version = 1)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun azimuthDao(): AzimuthDao
 }
