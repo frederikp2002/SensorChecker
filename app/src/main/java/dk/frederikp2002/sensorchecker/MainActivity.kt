@@ -221,7 +221,7 @@ fun App() {
                             )
                         )
                     }
-                }, // TODO: Make the button actually save azimuth & compass orientation into Room DB
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(178, 242, 187))
             ) {
 
@@ -247,7 +247,7 @@ fun App() {
         // History of saved azimuth values and compass directions
         if(azimuthValues.size > 0) {
             azimuthValues.forEach { azimuth ->
-                Text("Azimuth: ${azimuth.azimuth.toInt()} (${azimuth.compassDirection})")
+                Text("Azimuth: ${azimuth.azimuth.roundToInt()}° (${azimuth.compassDirection})")
             }
         } else {
             Text("No saved orientations!")
