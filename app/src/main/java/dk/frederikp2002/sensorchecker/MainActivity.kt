@@ -11,6 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -22,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.room.ColumnInfo
@@ -45,6 +50,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import dk.frederikp2002.sensorchecker.ui.theme.SensorCheckerTheme
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -199,17 +205,49 @@ fun App() {
             }
         )
 
-        // "Save Orientation" button
-        Button(
-            onClick = { }, // TODO: Make the button actually save azimuth & compass orientation into Room DB
-            colors = ButtonDefaults.buttonColors(containerColor = Color(178, 242, 187))
-        ) {
-            Text("Save Orientation", color = Color.Black, fontWeight = FontWeight.Black)
+
+        Row(modifier = Modifier) {
+            // "Save Orientation" button
+
+            val scope = rememberCoroutineScope()
+
+            Button(
+                onClick = {
+                    scope.launch {
+                        db.azimuthDao().insertAzimuth(
+                            AzimuthDataEntity(
+                                azimuth = azimuth,
+                                compassDirection = getCompassDirection(azimuth)
+                            )
+                        )
+                    }
+                }, // TODO: Make the button actually save azimuth & compass orientation into Room DB
+                colors = ButtonDefaults.buttonColors(containerColor = Color(178, 242, 187))
+            ) {
+
+                Text("Save Orientation", color = Color.Black, fontWeight = FontWeight.Black)
+            }
+
+            Spacer(modifier = Modifier.padding(8.dp))
+
+            Button(
+                onClick = {
+
+                    scope.launch {
+                        db.azimuthDao().deleteAllAzimuth()
+                    }
+
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(255, 201, 201))
+            ) {
+                Text("Clear List", color = Color.Black, fontWeight = FontWeight.Black)
+            }
         }
 
+        // History of saved azimuth values and compass directions
         if(azimuthValues.size > 0) {
             azimuthValues.forEach { azimuth ->
-                Text("Azimuth: ${azimuth.azimuth} (Is pointing ${azimuth.compassDirection}")
+                Text("Azimuth: ${azimuth.azimuth.toInt()} (${azimuth.compassDirection})")
             }
         } else {
             Text("No saved orientations!")
@@ -233,8 +271,8 @@ interface AzimuthDao {
     @Insert
     suspend fun insertAzimuth(azimuth: AzimuthDataEntity)
 
-    @Delete
-    suspend fun delete(azimuth: AzimuthDataEntity)
+    @Query("DELETE FROM AzimuthDataEntity")
+    suspend fun deleteAllAzimuth()
 }
 
 @Database(entities = [AzimuthDataEntity::class], version = 1)
