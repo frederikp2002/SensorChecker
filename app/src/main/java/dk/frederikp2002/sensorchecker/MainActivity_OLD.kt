@@ -20,7 +20,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -36,18 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.room.ColumnInfo
-import androidx.room.Dao
-import androidx.room.Database
-import androidx.room.Entity
-import androidx.room.Insert
-import androidx.room.PrimaryKey
-import androidx.room.Query
-import androidx.room.Room
-import androidx.room.RoomDatabase
 import dk.frederikp2002.sensorchecker.ui.theme.SensorCheckerTheme
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 class MainActivity_OLD : ComponentActivity() {
@@ -147,13 +135,13 @@ fun getCompassDirection(azimuth: Float): String {
 fun App() {
     val context = LocalContext.current
 
-    val db = remember {
-        Room.databaseBuilder(context, AppDatabase::class.java, "sensorchecker-database").build()
-    }
+//    val db = remember {
+//        Room.databaseBuilder(context, AppDatabase::class.java, "sensorchecker-database").build()
+//    }
 
-    val azimuthValues by db.azimuthDao()
-        .getAllAzimuth()
-        .collectAsState(initial = emptyList())
+//    val azimuthValues by db.azimuthDao()
+//        .getAllAzimuth()
+//        .collectAsState(initial = emptyList())
 
     var azimuth by remember {
         mutableFloatStateOf(0f)
@@ -210,14 +198,14 @@ fun App() {
 
             Button(
                 onClick = {
-                    scope.launch {
-                        db.azimuthDao().insertAzimuth(
-                            AzimuthDataEntity(
-                                azimuth = azimuth,
-                                compassDirection = getCompassDirection(azimuth)
-                            )
-                        )
-                    }
+//                    scope.launch {
+//                        db.azimuthDao().insertAzimuth(
+//                            AzimuthDataEntity(
+//                                azimuth = azimuth,
+//                                compassDirection = getCompassDirection(azimuth)
+//                            )
+//                        )
+//                    }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(178, 242, 187))
             ) {
@@ -230,9 +218,9 @@ fun App() {
             Button(
                 onClick = {
 
-                    scope.launch {
-                        db.azimuthDao().deleteAllAzimuth()
-                    }
+//                    scope.launch {
+//                        db.azimuthDao().deleteAllAzimuth()
+//                    }
 
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(255, 201, 201))
@@ -242,37 +230,37 @@ fun App() {
         }
 
         // History of saved azimuth values and compass directions
-        if(azimuthValues.size > 0) {
-            azimuthValues.forEach { azimuth ->
-                Text("Azimuth: ${azimuth.azimuth.roundToInt()}° (${azimuth.compassDirection})")
-            }
-        } else {
-            Text("No saved orientations!")
-        }
+//        if(azimuthValues.size > 0) {
+//            azimuthValues.forEach { azimuth ->
+//                Text("Azimuth: ${azimuth.azimuth.roundToInt()}° (${azimuth.compassDirection})")
+//            }
+//        } else {
+//            Text("No saved orientations!")
+//        }
 
     }
 }
 
-@Entity
-data class AzimuthDataEntity(
-    @PrimaryKey (autoGenerate = true) val uid: Int = 0,
-    @ColumnInfo(name = "azimuth_value") val azimuth: Float,
-    @ColumnInfo(name = "compass_direction") val compassDirection: String
-)
-
-@Dao
-interface AzimuthDao {
-    @Query("SELECT * FROM AzimuthDataEntity")
-    fun getAllAzimuth(): Flow<List<AzimuthDataEntity>>   // reactive list
-
-    @Insert
-    suspend fun insertAzimuth(azimuth: AzimuthDataEntity)
-
-    @Query("DELETE FROM AzimuthDataEntity")
-    suspend fun deleteAllAzimuth()
-}
-
-@Database(entities = [AzimuthDataEntity::class], version = 1)
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun azimuthDao(): AzimuthDao
-}
+//@Entity
+//data class AzimuthDataEntity(
+//    @PrimaryKey (autoGenerate = true) val uid: Int = 0,
+//    @ColumnInfo(name = "azimuth_value") val azimuth: Float,
+//    @ColumnInfo(name = "compass_direction") val compassDirection: String
+//)
+//
+//@Dao
+//interface AzimuthDao {
+//    @Query("SELECT * FROM AzimuthDataEntity")
+//    fun getAllAzimuth(): Flow<List<AzimuthDataEntity>>   // reactive list
+//
+//    @Insert
+//    suspend fun insertAzimuth(azimuth: AzimuthDataEntity)
+//
+//    @Query("DELETE FROM AzimuthDataEntity")
+//    suspend fun deleteAllAzimuth()
+//}
+//
+//@Database(entities = [AzimuthDataEntity::class], version = 1)
+//abstract class AppDatabase : RoomDatabase() {
+//    abstract fun azimuthDao(): AzimuthDao
+//}
