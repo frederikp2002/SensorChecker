@@ -20,7 +20,6 @@ class OrientationRepository(context: Context) {
         AppDatabase::class.java,
         "sensorchecker-database"
     )
-        .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 
     private val dao = db.azimuthDao()
