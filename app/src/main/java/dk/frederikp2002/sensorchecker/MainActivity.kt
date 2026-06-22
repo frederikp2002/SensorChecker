@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
                     .padding(16.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Show current orientation based on the sensor
                     Text(
                         buildAnnotatedString {
                             withStyle(style = SpanStyle(fontSize = 16.sp)) {
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity() {
                             }
 
                             withStyle(style = SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)) {
-                                append("${viewModel.direction} (${viewModel.azimuth.roundToInt()}°)") // TODO: Get Compass Direction and Azimuth Value here
+                                append("${viewModel.direction} (${viewModel.azimuth.roundToInt()}°)")
                             }
                         }
                     )
@@ -58,24 +59,26 @@ class MainActivity : ComponentActivity() {
                     Row(modifier = Modifier) {
                         // "Save Orientation" button
                         Button(
-                            onClick = { viewModel.save() }, // TODO: MAKE FUNCTIONAL
+                            onClick = { viewModel.save() },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(178, 242, 187))
                         ) {
 
                             Text("Save Orientation", color = Color.Black, fontWeight = FontWeight.Black)
                         }
 
+                        // Spacer
                         Spacer(modifier = Modifier.padding(8.dp))
 
+                        // "Clear List" button
                         Button(
-                            onClick = { viewModel.clear() }, // TODO: MAKE FUNCTIONAL
+                            onClick = { viewModel.clear() },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(255, 201, 201))
                         ) {
                             Text("Clear List", color = Color.Black, fontWeight = FontWeight.Black)
                         }
                     }
 
-                    // TODO: ADD History of saved azimuth values and compass directions
+                    // Display list of azimuth values with compass direction
                     if (history.isNotEmpty()) {
                         history.forEach { item ->
                             Text("Azimuth: ${item.azimuth.roundToInt()}° (${item.compassDirection})")

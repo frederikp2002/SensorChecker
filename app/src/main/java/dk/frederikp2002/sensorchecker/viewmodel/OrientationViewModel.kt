@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import dk.frederikp2002.sensorchecker.OrientationRepository
-import dk.frederikp2002.sensorchecker.getCompassDirection
+import dk.frederikp2002.sensorchecker.repositories.OrientationRepository
+import dk.frederikp2002.sensorchecker.model.getCompassDirection
 import kotlinx.coroutines.launch
 
 class OrientationViewModel(application: Application) : AndroidViewModel(application) {

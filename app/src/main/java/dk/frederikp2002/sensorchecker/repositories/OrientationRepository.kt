@@ -1,4 +1,4 @@
-package dk.frederikp2002.sensorchecker
+package dk.frederikp2002.sensorchecker.repositories
 
 import android.content.Context
 import android.hardware.SensorEventListener
@@ -6,6 +6,10 @@ import android.hardware.SensorManager
 import androidx.room.Room
 import dk.frederikp2002.sensorchecker.data.AppDatabase
 import dk.frederikp2002.sensorchecker.data.AzimuthEntity
+import dk.frederikp2002.sensorchecker.model.createSensorListener
+import dk.frederikp2002.sensorchecker.model.getCompassDirection
+import dk.frederikp2002.sensorchecker.model.getRotationSensor
+import dk.frederikp2002.sensorchecker.model.getSensorManager
 import kotlinx.coroutines.flow.Flow
 
 class OrientationRepository(context: Context) {
